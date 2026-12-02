@@ -7,10 +7,10 @@ public class Producto {
     private int precioVenta;
 
     public Producto(String codigo, String nombreDescriptivo, int stockActual, int precioVenta) {
-        this.codigo = codigo;
-        this.nombreDescriptivo = nombreDescriptivo;
-        this.stockActual = stockActual;
-        this.precioVenta = precioVenta;
+        this.setCodigo(codigo);
+        this.setNombreDescriptivo(nombreDescriptivo);
+        this.setStockActual(stockActual);
+        this.setPrecioVenta(precioVenta);
     }
     public String getCodigo() {
         return codigo;
@@ -34,15 +34,23 @@ public class Producto {
         return stockActual;
     }
     public void setStockActual(int stockActual) {
+        if (stockActual < 0) {
+            throw new IllegalArgumentException("El stock no puede ser igual o menor a 0");
+        }
         this.stockActual = stockActual;
     }
     public int getPrecioVenta() {
         return precioVenta;
     }
     public void setPrecioVenta(int precioVenta) {
+        if (precioVenta <= 0) {
+            throw new IllegalArgumentException("No puede ser el precio de venta menor o igual a 0");
+            
+        }
         this.precioVenta = precioVenta;
     }
+    @Override 
     public String toString(){
-        return "codigo" + getCodigo() + " - " + "nombre" + getNombreDescriptivo();
+        return getCodigo() + " - " + getNombreDescriptivo();
     }
 }
