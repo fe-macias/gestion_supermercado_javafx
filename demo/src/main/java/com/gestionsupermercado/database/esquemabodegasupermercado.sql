@@ -49,3 +49,20 @@ CREATE TABLE MOVIMIENTO_INVENTARIO(
     id_trabajador NUMBER NOT NULL ,
     CONSTRAINT fk_id_trabajador FOREIGN KEY (id_trabajador) REFERENCES TRABAJADOR(id_trabajador)
 );
+
+CREATE TABLE ENTRADA_INVENTARIO (
+    id_movimiento NUMBER,
+    id_proveedor NUMBER NULL,
+    costo_unitario NUMBER(10) NOT NULL CHECK (costo_unitario > 0),
+    CONSTRAINT pk_entrada_inventario PRIMARY KEY (id_movimiento),
+    CONSTRAINT fk_entrada_movimiento FOREIGN KEY (id_movimiento) REFERENCES MOVIMIENTO_INVENTARIO(id_movimiento),
+    CONSTRAINT fk_entrada_proveedor FOREIGN KEY (id_proveedor) REFERENCES PROVEEDOR(id_proveedor)
+);
+
+CREATE TABLE SALIDA_INVENTARIO (
+    id_movimiento NUMBER,
+    solicitante VARCHAR2(80) NOT NULL,
+    motivo VARCHAR2(150) NOT NULL,
+    CONSTRAINT pk_salida_inventario PRIMARY KEY (id_movimiento),
+    CONSTRAINT fk_salida_movimiento FOREIGN KEY (id_movimiento) REFERENCES MOVIMIENTO_INVENTARIO(id_movimiento)
+);
