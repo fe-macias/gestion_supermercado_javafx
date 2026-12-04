@@ -1,7 +1,11 @@
 package com.gestionsupermercado.dao;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.gestionsupermercado.model.Trabajador;
 
@@ -12,5 +16,20 @@ public class TrabajadorDAO {
         String correo = rs.getString("correo");
         Trabajador trabajador = new Trabajador(rut, nombre, correo);
         return trabajador;
+    }
+
+    public List<Trabajador> listarTodos() throws SQLException {
+        String consultaSql = "SELECT rut , nombre , correo FROM TRABAJADOR WHERE activo = 1 ORDER BY nombre";
+        List<Trabajador> trabajador = new ArrayList<>();
+        try (Connection con = ConexionDB.conectar();
+                PreparedStatement ps = con.prepareStatement(consultaSql);
+                ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                trabajador.add(mapearTrabajador(rs));
+
+            }
+            return trabajador;
+
+        }
     }
 }
