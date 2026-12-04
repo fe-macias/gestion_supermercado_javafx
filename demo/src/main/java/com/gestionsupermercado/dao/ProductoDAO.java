@@ -66,4 +66,13 @@ public class ProductoDAO {
         }
     }
 
+    public boolean actualizarStock(String codigo, int nuevoStock) throws SQLException {
+        String consultaSql = "UPDATE PRODUCTO SET stock_actual = ? WHERE codigo = ?";
+        try (Connection con = ConexionDB.conectar();
+                PreparedStatement ps = con.prepareStatement(consultaSql)) {
+            return false;
+
+        }
+    }
+
 }
