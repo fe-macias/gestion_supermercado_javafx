@@ -32,4 +32,20 @@ public class TrabajadorDAO {
 
         }
     }
+
+    public Trabajador buscarRut(String rut) throws SQLException {
+        String consultaSql = "SELECT rut , nombre , correo FROM TRABAJADOR WHERE rut = ?";
+        try (Connection con = ConexionDB.conectar();
+                PreparedStatement ps = con.prepareStatement(consultaSql)) {
+            ps.setString(1, rut);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return mapearTrabajador(rs);
+
+                }
+
+            }
+            return null;
+        }
+    }
 }
