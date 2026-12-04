@@ -17,15 +17,38 @@ public class ProductoDAO {
                 PreparedStatement ps = con.prepareStatement(consultaSql);
                 ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
-                String codigo = rs.getString("codigo");
-                String nombreDescriptivo = rs.getString("nombre_descriptivo");
-                int stockActual = rs.getInt("stock_actual");
-                int precioVenta = rs.getInt("precio_venta");
-                productos.add(new Producto(codigo, nombreDescriptivo, stockActual, precioVenta));
+                productos.add(mapearProducto(rs));
+
             }
             return productos;
 
         }
+    }
+
+    private Producto mapearProducto(ResultSet rs) throws SQLException {
+        String codigo = rs.getString("codigo");
+        String nombreDescriptivo = rs.getString("nombre_descriptivo");
+        int stockActual = rs.getInt("stock_actual");
+        int precioVenta = rs.getInt("precio_venta");
+        Producto producto = new Producto(codigo, nombreDescriptivo, stockActual, precioVenta);
+        return producto;
+    }
+
+    public Producto buscarPorCodigo(String codigo) throws SQLException {
+        String consultaSql = "SELECT codigo , nombre_descriptivo , stock_actual , precio_venta FROM PRODUCTO WHERE codigo = ?";
+        try (Connection con = ConexionDB.conectar();
+                PreparedStatement ps = con.prepareStatement(consultaSql)) {
+            ps.setString(1, codigo);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return mapearProducto(rs);
+
+                }
+
+            }
+            return null;
+        }
+
     }
 
 }
