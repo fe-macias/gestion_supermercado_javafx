@@ -1,9 +1,13 @@
 package com.gestionsupermercado.model;
 
+import java.util.List;
+import java.util.ArrayList;
+
 public class Trabajador {
     private String rut;
     private String nombre;
     private String correo;
+    private List<MovimientoInventario> movimientos = new ArrayList<>();
     public Trabajador(String rut, String nombre, String correo) {
         this.setRut(rut);
         this.setNombre(nombre);
@@ -39,6 +43,20 @@ public class Trabajador {
     @Override 
     public String toString(){
         return getNombre() + " (" + getRut() + ") ";
+    }
+
+    public List<MovimientoInventario> getMovimiento() {
+        return movimientos;
+
+    
+    }
+
+    public void agregarMovimiento(MovimientoInventario movimiento) {
+        if (movimiento == null ) {
+            throw new MovimientoInvalidoException("El movimiento no puede ser nulo.");
+            
+        }
+        movimientos.add(movimiento);
     }
     
 }

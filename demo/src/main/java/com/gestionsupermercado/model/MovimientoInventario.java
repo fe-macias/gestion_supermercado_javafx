@@ -26,7 +26,7 @@ public abstract class MovimientoInventario implements ImpactableEnStock {
         return codigo;
     }
 
-    public void setCodigo(String codigo) {
+    private void setCodigo(String codigo) {
         if (codigo == null || !codigo.matches("MOV-\\d{3}")) {
             throw new MovimientoInvalidoException(
                 "El codigo debe tener el formato MOV-000 (ej.: MOV-001."
