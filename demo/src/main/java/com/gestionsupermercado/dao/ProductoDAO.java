@@ -70,8 +70,9 @@ public class ProductoDAO {
         String consultaSql = "UPDATE PRODUCTO SET stock_actual = ? WHERE codigo = ?";
         try (Connection con = ConexionDB.conectar();
                 PreparedStatement ps = con.prepareStatement(consultaSql)) {
-            return false;
-
+            ps.setInt(1, nuevoStock);
+            ps.setString(2, codigo);
+            return ps.executeUpdate() > 0;
         }
     }
 
