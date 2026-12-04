@@ -51,4 +51,19 @@ public class ProductoDAO {
 
     }
 
+    public boolean insertar(Producto producto, int stockMinimo, int idCategoria) throws SQLException {
+        String consultaSql = "INSERT INTO PRODUCTO(nombre_descriptivo , codigo , stock_actual , stock_minimo , precio_venta , id_categoria) VALUES (? , ? , ? , ? , ? , ?)";
+        try (Connection con = ConexionDB.conectar();
+                PreparedStatement ps = con.prepareStatement(consultaSql)) {
+            ps.setString(1, producto.getNombreDescriptivo());
+            ps.setString(2, producto.getCodigo());
+            ps.setInt(3, producto.getStockActual());
+            ps.setInt(4, stockMinimo);
+            ps.setInt(5, producto.getPrecioVenta());
+            ps.setInt(6, idCategoria);
+            return ps.executeUpdate() > 0;
+
+        }
+    }
+
 }
