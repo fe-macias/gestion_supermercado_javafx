@@ -48,4 +48,18 @@ public class TrabajadorDAO {
             return null;
         }
     }
+
+    public boolean insertar(Trabajador trabajador, String password, int idRol) throws SQLException {
+        String consultaSql = "INSERT INTO TRABAJADOR (rut , nombre , correo , password_hash , id_rol) VALUES (? , ? , ? , ? , ?)";
+        try (Connection con = ConexionDB.conectar();
+                PreparedStatement ps = con.prepareStatement(consultaSql)) {
+            ps.setString(1, trabajador.getRut());
+            ps.setString(2, trabajador.getNombre());
+            ps.setString(3, trabajador.getCorreo());
+            ps.setString(4, password);
+            ps.setInt(5, idRol);
+            return ps.executeUpdate() > 0;
+
+        }
+    }
 }
