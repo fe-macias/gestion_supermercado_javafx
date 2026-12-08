@@ -2,7 +2,7 @@ package com.gestionsupermercado.model;
 
 import java.time.LocalDateTime;
 
-public class Salida extends MovimientoInventario{
+public class Salida extends MovimientoInventario {
     public static final String MOTIVO_TRASPASO = "Traspaso interno";
     public static final String MOTIVO_BAJA = "Baja";
 
@@ -21,11 +21,15 @@ public class Salida extends MovimientoInventario{
         return getCantidad() * getProducto().getPrecioVenta();
     }
 
+    // Uno de los contratos de ImpactableEnStock que debe cumplir esta subclase ,
+    // impide que se pueda despachar mas unidades de x producto disponibles en el
+    // stock
     @Override
     public boolean validarOperacion(int stockActual) {
         if (getCantidad() > stockActual) {
-            throw new MovimientoInvalidoException("No se puede despachar" + getCantidad() + " unidades: el stock disponible es " + stockActual + ".");
-            
+            throw new MovimientoInvalidoException("No se puede despachar " + getCantidad()
+                    + " unidades: el stock disponible es " + stockActual + ".");
+
         }
         return true;
     }
@@ -59,18 +63,15 @@ public class Salida extends MovimientoInventario{
         boolean descripcionValida = m.length() >= 5 && m.length() <= 150;
         if (!esFijo && !descripcionValida) {
             throw new MovimientoInvalidoException(
-                "El motivo debe ser 'Traspaso interno', 'Baja' o una descripcion de 5 a 150 caracteres."
-            );
+                    "El motivo debe ser 'Traspaso interno', 'Baja' o una descripcion de 5 a 150 caracteres.");
         }
         this.motivo = m;
     }
 
     @Override
     public String toString() {
-        return "Salida{" + getCodigo() + ", solicitante='" + solicitante + "', motivo='" + motivo + "', total=" + calcularTotalMovimiento() + "}";
+        return "Salida{" + getCodigo() + ", solicitante='" + solicitante + "', motivo='" + motivo + "', total="
+                + calcularTotalMovimiento() + "}";
     }
 
-    
-
-    
 }
