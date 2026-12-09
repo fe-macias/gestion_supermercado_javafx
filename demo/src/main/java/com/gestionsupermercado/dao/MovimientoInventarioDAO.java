@@ -15,6 +15,10 @@ import com.gestionsupermercado.model.Producto;
 import com.gestionsupermercado.model.Salida;
 import com.gestionsupermercado.model.Trabajador;
 
+// Traduce cada fila del ResultSet de Oracle a un objeto Java:
+// crea las instancias de Producto y Trabajador, convierte el TIMESTAMP a LocalDateTime
+// y el texto del estado al enum EstadoMovimiento. Como MovimientoInventario es abstracta,
+// revisa tipo_movimiento: si es "ENTRADA" crea una Entrada y si no una Salida (polimorfismo).
 public class MovimientoInventarioDAO {
     private MovimientoInventario mapearMovimiento(ResultSet rs) throws SQLException {
         Producto producto = new Producto(
@@ -47,6 +51,14 @@ public class MovimientoInventarioDAO {
         }
     }
 
+    // Consulta todos los movimientos en Oracle uniendo la tabla padre con sus
+    // tablas relacionadas:
+    // usa INNER JOIN con PRODUCTO y TRABAJADOR porque siempre existen en todo
+    // movimiento,
+    // y LEFT JOIN con ENTRADA, PROVEEDOR y SALIDA porque cada movimiento es solo
+    // Entrada o solo Salida.
+    // Recorre cada fila del ResultSet con try catch, la mapea a objeto Java y la
+    // agrega a la lista.
     public List<MovimientoInventario> listarMovimientoInventarios() throws SQLException {
         List<MovimientoInventario> listaMovimientos = new ArrayList<>();
         String consultaSql = """
@@ -83,5 +95,21 @@ public class MovimientoInventarioDAO {
             return listaMovimientos;
         }
 
+    }
+
+    // Quita "MOV-" (desde posicion 5), busca el numero mas alto en la tabla y le
+    // suma 1 para armar el siguiente MOV-000
+    public String generarSiguienteCodigo() throws SQLException {
+        String consultaSql = "SELECT MAX(TO_NUMBER(SUBSTR(codigo, 5))) AS ultimo_num FROM MOVIMIENTO_INVENTARIO";
+        try (Connection con = ConexionDB.conectar();
+                PreparedStatement ps = con.prepareStatement(consultaSql);
+                ResultSet rs = ps.executeQuery();) {
+            int ultimo = 0;
+            if (rs.next()) {
+                ultimo = rs.getInt("ultimo_num");
+            }
+            return String.format("MOV-%03d", ultimo + 1);
+
+        }
     }
 }
