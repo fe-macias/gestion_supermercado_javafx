@@ -10,6 +10,7 @@ import java.util.List;
 
 import com.gestionsupermercado.model.Entrada;
 import com.gestionsupermercado.model.EstadoMovimiento;
+import com.gestionsupermercado.model.MovimientoInvalidoException;
 import com.gestionsupermercado.model.MovimientoInventario;
 import com.gestionsupermercado.model.Producto;
 import com.gestionsupermercado.model.Salida;
@@ -112,4 +113,54 @@ public class MovimientoInventarioDAO {
 
         }
     }
+
+    public boolean insertar() throws SQLException {
+        return true;
+    }
+
+    private int obtenerCrearIdProducto(Connection con, String codigoProducto) throws SQLException {
+        String consultaSql = "SELECT id_producto FROM PRODUCTO WHERE codigo = ?";
+        try (PreparedStatement ps = con.prepareStatement(consultaSql)) {
+            ps.setString(1, codigoProducto);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt("id_producto");
+
+                }
+
+            }
+
+        }
+        throw new MovimientoInvalidoException("No existe el codigo de este producto" + codigoProducto);
+    }
+
+    // Mantiene la 3FN: busca el proveedor por nombre y, si no existe, lo crea y
+    // devuelve su ID generado por Oracle
+    private int obtenerOCrearIdProveedor(Connection con, String nombreProveedor) throws SQLException {
+        String sqlBuscar = "SELECT id_proveedor FROM PROVEEDOR WHERE UPPER(nombre) = UPPER(?)";
+        try (PreparedStatement ps = con.prepareStatement(sqlBuscar)) {
+            ps.setString(1, nombreProveedor);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt("id_proveedor");
+                }
+            }
+        }
+
+        // Si no existia, lo insertamos (contacto es NOT NULL en Oracle) y pedimos el
+        // ID_PROVEEDOR generado
+        String sqlInsertar = "INSERT INTO PROVEEDOR (nombre, contacto) VALUES (?, ?)";
+        try (PreparedStatement ps = con.prepareStatement(sqlInsertar, new String[] { "ID_PROVEEDOR" })) {
+            ps.setString(1, nombreProveedor);
+            ps.setString(2, "Sin contacto");
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) {
+                    return keys.getInt(1);
+                }
+            }
+        }
+        throw new SQLException("No se pudo obtener el ID del proveedor creado.");
+    }
+
 }
