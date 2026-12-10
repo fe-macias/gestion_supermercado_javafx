@@ -292,4 +292,71 @@ public class MovimientoInventarioDAO {
         }
     }
 
+    // Actualiza un movimiento en tabla padre e hija dentro de una transaccion, solo
+    // si NO esta Aplicado
+    public void actualizar(MovimientoInventario movimiento) throws SQLException {
+        try (Connection con = ConexionDB.conectar()) {
+            con.setAutoCommit(false);
+            try {
+                // Buscamos id_movimiento y estado actual en la base de datos
+                int idMovimiento;
+                String estadoActual;
+                String sqlBuscar = "SELECT id_movimiento, estado FROM MOVIMIENTO_INVENTARIO WHERE codigo = ?";
+                try (PreparedStatement ps = con.prepareStatement(sqlBuscar)) {
+                    ps.setString(1, movimiento.getCodigo());
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            throw new MovimientoInvalidoException("No existe el movimiento: " + movimiento.getCodigo());
+                        }
+                        idMovimiento = rs.getInt("id_movimiento");
+                        estadoActual = rs.getString("estado");
+                    }
+                }
+
+                // regla de negocio: si ya esta Aplicado no se puede editar
+                if (EstadoMovimiento.APLICADO.name().equals(estadoActual)) {
+                    throw new MovimientoInvalidoException("No se puede editar un movimiento en estado Aplicado.");
+                }
+
+                // Resolvemos IDs y actualizamos tabla padre
+                int idProducto = obtenerCrearIdProducto(con, movimiento.getProducto().getCodigo());
+                int idTrabajador = obtenerIdtrabajador(con, movimiento.getTrabajador().getRut());
+
+                String sqlMovimiento = "UPDATE MOVIMIENTO_INVENTARIO SET fecha = ?, cantidad = ?, id_producto = ?, id_trabajador = ? WHERE id_movimiento = ?";
+                try (PreparedStatement ps = con.prepareStatement(sqlMovimiento)) {
+                    ps.setTimestamp(1, Timestamp.valueOf(movimiento.getFecha()));
+                    ps.setInt(2, movimiento.getCantidad());
+                    ps.setInt(3, idProducto);
+                    ps.setInt(4, idTrabajador);
+                    ps.setInt(5, idMovimiento);
+                    ps.executeUpdate();
+                }
+                // actualizamos la tabla hija correspondiente
+                if (movimiento instanceof Entrada entrada) {
+                    int idProveedor = obtenerOCrearIdProveedor(con, entrada.getProveedor());
+                    String sqlEntrada = "UPDATE ENTRADA_INVENTARIO SET id_proveedor = ?, costo_unitario = ? WHERE id_movimiento = ?";
+                    try (PreparedStatement ps = con.prepareStatement(sqlEntrada)) {
+                        ps.setInt(1, idProveedor);
+                        ps.setInt(2, entrada.getCostoUnitario());
+                        ps.setInt(3, idMovimiento);
+                        ps.executeUpdate();
+                    }
+                } else if (movimiento instanceof Salida salida) {
+                    String sqlSalida = "UPDATE SALIDA_INVENTARIO SET solicitante = ?, motivo = ? WHERE id_movimiento = ?";
+                    try (PreparedStatement ps = con.prepareStatement(sqlSalida)) {
+                        ps.setString(1, salida.getSolicitante());
+                        ps.setString(2, salida.getMotivo());
+                        ps.setInt(3, idMovimiento);
+                        ps.executeUpdate();
+                    }
+                }
+
+                con.commit();
+            } catch (SQLException | RuntimeException e) {
+                con.rollback();
+                throw e;
+            }
+        }
+    }
+
 }
