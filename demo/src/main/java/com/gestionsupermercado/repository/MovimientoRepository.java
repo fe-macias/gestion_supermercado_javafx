@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.gestionsupermercado.dao.MovimientoDAO;
 import com.gestionsupermercado.model.EstadoMovimiento;
 import com.gestionsupermercado.model.MovimientoInvalidoException;
 import com.gestionsupermercado.model.MovimientoInventario;
