@@ -2,9 +2,12 @@ package com.gestionsupermercado;
 
 import com.gestionsupermercado.repository.MovimientoRepository;
 import com.gestionsupermercado.view.VistaPrincipal;
+import com.gestionsupermercado.controller.MovimientoController;
+import com.gestionsupermercado.dao.MovimientoInventarioDAO;
 
 import javafx.application.Application;
 import javafx.stage.Stage;
+import javafx.scene.Scene;
 
 public class Main extends Application{
     @Override
