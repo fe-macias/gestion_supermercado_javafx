@@ -1,7 +1,22 @@
 package com.gestionsupermercado;
 
-public class Main {
-    public static void main(String[] args) {
-        System.out.println("Hello world!");
+import com.gestionsupermercado.repository.MovimientoRepository;
+import com.gestionsupermercado.view.VistaPrincipal;
+
+import javafx.application.Application;
+import javafx.stage.Stage;
+
+public class Main extends Application{
+    @Override
+    public void start(Stage stage) {
+        VistaPrincipal vista = new VistaPrincipal();
+        MovimientoRepository repo = new MovimientoRepository(new MovimientoInventarioDAO());
+        new MovimientoController(vista, repo);
+        stage.setTitle("Gestion de inventario - Almacen");
+        stage.setScene(new Scene(vista.getRaiz(), 1100, 600));
+        stage.show();
     }
+    public static void main(String[] args) { launch(args); }
+
+  
 }
