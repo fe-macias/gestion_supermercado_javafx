@@ -8,7 +8,6 @@ import com.gestionsupermercado.model.MovimientoInventario;
 public interface MovimientoDAO {
     List<MovimientoInventario> listar() throws SQLException;
 
-    MovimientoInventario buscarPorCodigo(String codigo) throws SQLException;
 
     String siguienteCodigo() throws SQLException;
 
@@ -16,7 +15,7 @@ public interface MovimientoDAO {
     
     void actualizar(MovimientoInventario movimiento) throws SQLException;
 
-    void actualizarEstado(MovimientoInventario movimiento) throws SQLException;
+    void avanzarEstado(MovimientoInventario movimiento) throws SQLException;
 
     void eliminar(String codigo) throws SQLException;
 

@@ -21,7 +21,7 @@ import com.gestionsupermercado.model.Trabajador;
 // crea las instancias de Producto y Trabajador, convierte el TIMESTAMP a LocalDateTime
 // y el texto del estado al enum EstadoMovimiento. Como MovimientoInventario es abstracta,
 // revisa tipo_movimiento: si es "ENTRADA" crea una Entrada y si no una Salida (polimorfismo).
-public class MovimientoInventarioDAO {
+public class MovimientoInventarioDAO implements MovimientoDAO{
     private MovimientoInventario mapearMovimiento(ResultSet rs) throws SQLException {
         Producto producto = new Producto(
                 rs.getString("prod_codigo"),
@@ -61,7 +61,8 @@ public class MovimientoInventarioDAO {
     // Entrada o solo Salida.
     // Recorre cada fila del ResultSet con try catch, la mapea a objeto Java y la
     // agrega a la lista.
-    public List<MovimientoInventario> listarMovimientoInventarios() throws SQLException {
+    @Override
+    public List<MovimientoInventario> listar() throws SQLException {
         List<MovimientoInventario> listaMovimientos = new ArrayList<>();
         String consultaSql = """
                 SELECT m.codigo AS mov_codigo,
@@ -101,7 +102,8 @@ public class MovimientoInventarioDAO {
 
     // Quita "MOV-" (desde posicion 5), busca el numero mas alto en la tabla y le
     // suma 1 para armar el siguiente MOV-000
-    public String generarSiguienteCodigo() throws SQLException {
+    @Override
+    public String siguienteCodigo() throws SQLException {
         String consultaSql = "SELECT MAX(TO_NUMBER(SUBSTR(codigo, 5))) AS ultimo_num FROM MOVIMIENTO_INVENTARIO";
         try (Connection con = ConexionDB.conectar();
                 PreparedStatement ps = con.prepareStatement(consultaSql);
@@ -117,6 +119,7 @@ public class MovimientoInventarioDAO {
 
     // Inserta un movimiento en 2 tablas (padre + hija) dentro de una transaccion
     // ("todo o nada")
+    @Override
     public void insertar(MovimientoInventario movimiento) throws SQLException {
         String consultaSql = "INSERT INTO MOVIMIENTO_INVENTARIO (codigo, fecha, tipo_movimiento, cantidad, estado, id_producto, id_trabajador) VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (Connection con = ConexionDB.conectar()) {
@@ -241,6 +244,7 @@ public class MovimientoInventarioDAO {
     // Elimina un movimiento solo si no esta Aplicado , borra primero las tablas
     // hijas y luego el padre
     // para respetar las llaves foraneas de la base de datos
+    @Override
     public void eliminar(String codigo) throws SQLException {
         try (Connection con = ConexionDB.conectar()) {
             con.setAutoCommit(false);
@@ -294,6 +298,7 @@ public class MovimientoInventarioDAO {
 
     // Actualiza un movimiento en tabla padre e hija dentro de una transaccion, solo
     // si NO esta Aplicado
+    @Override
     public void actualizar(MovimientoInventario movimiento) throws SQLException {
         try (Connection con = ConexionDB.conectar()) {
             con.setAutoCommit(false);
@@ -363,6 +368,7 @@ public class MovimientoInventarioDAO {
     // Al pasar a Aplicado, valida y actualiza el stock del producto dentro de la
     // misma transaccion
     // usando polimorfismo a traves de la interfaz ImpactableEnStock.
+    @Override
     public void avanzarEstado(MovimientoInventario movimiento) throws SQLException {
         EstadoMovimiento siguienteEstado = movimiento.getEstado().siguiente();
         try (Connection con = ConexionDB.conectar()) {
