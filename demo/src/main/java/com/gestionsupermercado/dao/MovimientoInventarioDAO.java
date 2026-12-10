@@ -359,4 +359,58 @@ public class MovimientoInventarioDAO {
         }
     }
 
+    // Avanza el estado en orden estricto (Registrar , Validar , Aplicado).
+    // Al pasar a Aplicado, valida y actualiza el stock del producto dentro de la
+    // misma transaccion
+    // usando polimorfismo a traves de la interfaz ImpactableEnStock.
+    public void avanzarEstado(MovimientoInventario movimiento) throws SQLException {
+        EstadoMovimiento siguienteEstado = movimiento.getEstado().siguiente();
+        try (Connection con = ConexionDB.conectar()) {
+            con.setAutoCommit(false);
+            try {
+                // Si el movimiento pasa a APLICADO, validamos y actualizamos el stock real en
+                // nuestra base de datos
+                if (siguienteEstado == EstadoMovimiento.APLICADO) {
+                    int stockActual;
+                    String sqlStock = "SELECT stock_actual FROM PRODUCTO WHERE codigo = ?";
+                    try (PreparedStatement ps = con.prepareStatement(sqlStock)) {
+                        ps.setString(1, movimiento.getProducto().getCodigo());
+                        try (ResultSet rs = ps.executeQuery()) {
+                            if (!rs.next()) {
+                                throw new MovimientoInvalidoException(
+                                        "No existe el producto: " + movimiento.getProducto().getCodigo());
+                            }
+                            stockActual = rs.getInt("stock_actual");
+                        }
+                    }
+
+                    // Polimorfismo (ImpactableEnStock): valida sin preguntar si es Entrada o Salida
+                    movimiento.validarOperacion(stockActual);
+                    int nuevoStock = stockActual + movimiento.calcularVariacionStock();
+
+                    String sqlActualizarStock = "UPDATE PRODUCTO SET stock_actual = ? WHERE codigo = ?";
+                    try (PreparedStatement ps = con.prepareStatement(sqlActualizarStock)) {
+                        ps.setInt(1, nuevoStock);
+                        ps.setString(2, movimiento.getProducto().getCodigo());
+                        ps.executeUpdate();
+                    }
+                }
+
+                // Actualizamos el estado del movimiento en la base de datos
+                String sqlEstado = "UPDATE MOVIMIENTO_INVENTARIO SET estado = ? WHERE codigo = ?";
+                try (PreparedStatement ps = con.prepareStatement(sqlEstado)) {
+                    ps.setString(1, siguienteEstado.name());
+                    ps.setString(2, movimiento.getCodigo());
+                    ps.executeUpdate();
+                }
+
+                con.commit();
+                movimiento.avanzarEstado(); // Solo actualizamos en memoria si Oracle confirmo el commit
+            } catch (SQLException | RuntimeException e) {
+                con.rollback();
+                throw e;
+            }
+        }
+    }
+
 }
