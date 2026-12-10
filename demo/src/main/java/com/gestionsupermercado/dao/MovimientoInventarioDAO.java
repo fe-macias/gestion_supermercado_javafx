@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -114,8 +115,65 @@ public class MovimientoInventarioDAO {
         }
     }
 
-    public boolean insertar() throws SQLException {
-        return true;
+    // Inserta un movimiento en 2 tablas (padre + hija) dentro de una transaccion
+    // ("todo o nada")
+    public void insertar(MovimientoInventario movimiento) throws SQLException {
+        String consultaSql = "INSERT INTO MOVIMIENTO_INVENTARIO (codigo, fecha, tipo_movimiento, cantidad, estado, id_producto, id_trabajador) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        try (Connection con = ConexionDB.conectar()) {
+            con.setAutoCommit(false); // Inicia transaccion manual
+            try {
+                // resolvemos los ids de producto y trabajador usando la misma conexion
+                int idProducto = obtenerCrearIdProducto(con, movimiento.getProducto().getCodigo());
+                int idTrabajador = obtenerIdtrabajador(con, movimiento.getTrabajador().getRut());
+                String tipo = (movimiento instanceof Entrada) ? "ENTRADA" : "SALIDA";
+
+                // insertamos en la tabla padre y recuperamos el ID_MOVIMIENTO generado por
+                // Oracle
+                int idMovimiento;
+                try (PreparedStatement ps = con.prepareStatement(consultaSql, new String[] { "ID_MOVIMIENTO" })) {
+                    ps.setString(1, movimiento.getCodigo());
+                    ps.setTimestamp(2, Timestamp.valueOf(movimiento.getFecha()));
+                    ps.setString(3, tipo);
+                    ps.setInt(4, movimiento.getCantidad());
+                    ps.setString(5, movimiento.getEstado().name()); // .name() -> 'REGISTRADO' en mayusculas
+                    ps.setInt(6, idProducto);
+                    ps.setInt(7, idTrabajador);
+                    ps.executeUpdate();
+
+                    try (ResultSet keys = ps.getGeneratedKeys()) {
+                        if (!keys.next()) {
+                            throw new SQLException("No se pudo obtener el ID del movimiento insertado.");
+                        }
+                        idMovimiento = keys.getInt(1);
+                    }
+                }
+
+                // 3. Insertamos en la tabla hija correspondiente (herencia en 3FN)
+                if (movimiento instanceof Entrada entrada) {
+                    int idProveedor = obtenerOCrearIdProveedor(con, entrada.getProveedor());
+                    String sqlEntrada = "INSERT INTO ENTRADA_INVENTARIO (id_movimiento, id_proveedor, costo_unitario) VALUES (?, ?, ?)";
+                    try (PreparedStatement ps = con.prepareStatement(sqlEntrada)) {
+                        ps.setInt(1, idMovimiento);
+                        ps.setInt(2, idProveedor);
+                        ps.setInt(3, entrada.getCostoUnitario());
+                        ps.executeUpdate();
+                    }
+                } else if (movimiento instanceof Salida salida) {
+                    String sqlSalida = "INSERT INTO SALIDA_INVENTARIO (id_movimiento, solicitante, motivo) VALUES (?, ?, ?)";
+                    try (PreparedStatement ps = con.prepareStatement(sqlSalida)) {
+                        ps.setInt(1, idMovimiento);
+                        ps.setString(2, salida.getSolicitante());
+                        ps.setString(3, salida.getMotivo());
+                        ps.executeUpdate();
+                    }
+                }
+
+                con.commit(); // Si ambos INSERT salieron bien, confirmamos todo en Oracle
+            } catch (SQLException | RuntimeException e) {
+                con.rollback(); // Si algo falla, deshacemos todo para no dejar datos a medias
+                throw e;
+            }
+        }
     }
 
     private int obtenerCrearIdProducto(Connection con, String codigoProducto) throws SQLException {
@@ -134,11 +192,11 @@ public class MovimientoInventarioDAO {
         throw new MovimientoInvalidoException("No existe el codigo de este producto" + codigoProducto);
     }
 
-    // Mantiene la 3FN: busca el proveedor por nombre y, si no existe, lo crea y
-    // devuelve su ID generado por Oracle
+    // busca el proveedor por nombre y, si no existe, lo crea y
+    // devuelve su ID generado
     private int obtenerOCrearIdProveedor(Connection con, String nombreProveedor) throws SQLException {
-        String sqlBuscar = "SELECT id_proveedor FROM PROVEEDOR WHERE UPPER(nombre) = UPPER(?)";
-        try (PreparedStatement ps = con.prepareStatement(sqlBuscar)) {
+        String consultaSql = "SELECT id_proveedor FROM PROVEEDOR WHERE UPPER(nombre) = UPPER(?)";
+        try (PreparedStatement ps = con.prepareStatement(consultaSql)) {
             ps.setString(1, nombreProveedor);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -147,7 +205,8 @@ public class MovimientoInventarioDAO {
             }
         }
 
-        // Si no existia, lo insertamos (contacto es NOT NULL en Oracle) y pedimos el
+        // Si no existia, lo insertamos ya que la base de datos nos pide si o si un not
+        // null y pedimos el
         // ID_PROVEEDOR generado
         String sqlInsertar = "INSERT INTO PROVEEDOR (nombre, contacto) VALUES (?, ?)";
         try (PreparedStatement ps = con.prepareStatement(sqlInsertar, new String[] { "ID_PROVEEDOR" })) {
@@ -161,6 +220,76 @@ public class MovimientoInventarioDAO {
             }
         }
         throw new SQLException("No se pudo obtener el ID del proveedor creado.");
+    }
+
+    private int obtenerIdtrabajador(Connection con, String rut) throws SQLException {
+        String consultaSql = "SELECT id_trabajador FROM TRABAJADOR WHERE rut = ?";
+        try (PreparedStatement ps = con.prepareStatement(consultaSql)) {
+            ps.setString(1, rut);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt("id_trabajador");
+
+                }
+
+            }
+
+        }
+        throw new MovimientoInvalidoException("No existe el trabajador asociado a este rut" + rut);
+    }
+
+    // Elimina un movimiento solo si no esta Aplicado , borra primero las tablas
+    // hijas y luego el padre
+    // para respetar las llaves foraneas de la base de datos
+    public void eliminar(String codigo) throws SQLException {
+        try (Connection con = ConexionDB.conectar()) {
+            con.setAutoCommit(false);
+            try {
+                // buscamos id_movimiento y estado actual en la base de datos
+                int idMovimiento;
+                String estadoActual;
+                String sqlBuscar = "SELECT id_movimiento, estado FROM MOVIMIENTO_INVENTARIO WHERE codigo = ?";
+                try (PreparedStatement ps = con.prepareStatement(sqlBuscar)) {
+                    ps.setString(1, codigo);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) {
+                            throw new MovimientoInvalidoException("No existe el movimiento: " + codigo);
+                        }
+                        idMovimiento = rs.getInt("id_movimiento");
+                        estadoActual = rs.getString("estado");
+                    }
+                }
+
+                // Regla de negocio: no se puede eliminar si ya esta Aplicado
+                if (EstadoMovimiento.APLICADO.name().equals(estadoActual)) {
+                    throw new MovimientoInvalidoException("No se puede eliminar un movimiento en estado Aplicado.");
+                }
+
+                // Borramos primero en las tablas hijas y al final en la tabla padre
+                try (PreparedStatement ps = con
+                        .prepareStatement("DELETE FROM ENTRADA_INVENTARIO WHERE id_movimiento = ?")) {
+                    ps.setInt(1, idMovimiento);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = con
+                        .prepareStatement("DELETE FROM SALIDA_INVENTARIO WHERE id_movimiento = ?")) {
+                    ps.setInt(1, idMovimiento);
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = con
+                        .prepareStatement("DELETE FROM MOVIMIENTO_INVENTARIO WHERE id_movimiento = ?")) {
+                    ps.setInt(1, idMovimiento);
+                    ps.executeUpdate();
+                }
+
+                con.commit();
+
+            } catch (SQLException | RuntimeException e) {
+                // rollback es como un ctrl z , vuelve a un estado hacia atras
+                con.rollback();
+                throw e;
+            }
+        }
     }
 
 }
