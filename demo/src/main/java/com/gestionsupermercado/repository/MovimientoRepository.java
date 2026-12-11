@@ -23,7 +23,6 @@ public class MovimientoRepository {
         this.dao = dao;
     }
 
-
     public List<MovimientoInventario> listar() throws SQLException {
         List<MovimientoInventario> lista = dao.listar();
         Map<String, Trabajador> trabajadores = new HashMap<>();
@@ -62,13 +61,7 @@ public class MovimientoRepository {
         dao.actualizar(m);
     }
 
-
-    public void avanzarEstado(MovimientoInventario m) throws SQLException{
-        EstadoMovimiento siguiente = m.getEstado().siguiente();
-        if (siguiente == EstadoMovimiento.APLICADO) {
-            m.validarOperacion(m.getProducto().getStockActual());
-        }
-        m.avanzarEstado();
+    public void avanzarEstado(MovimientoInventario m) throws SQLException {
         dao.avanzarEstado(m);
     }
 
@@ -80,7 +73,8 @@ public class MovimientoRepository {
 
     private void exigirEditable(MovimientoInventario m, String accion) {
         if (!m.esEditable()) {
-            throw new MovimientoInvalidoException("No se puede " + accion + " el movimiento " + m.getCodigo() + ": ya esta aplicado y no puede modificarse para resguardar la trazabilidad del stock");
+            throw new MovimientoInvalidoException("No se puede " + accion + " el movimiento " + m.getCodigo()
+                    + ": ya esta aplicado y no puede modificarse para resguardar la trazabilidad del stock");
         }
     }
 }
