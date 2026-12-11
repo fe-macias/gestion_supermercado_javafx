@@ -6,13 +6,18 @@ import java.util.List;
 import java.util.Map;
 
 import com.gestionsupermercado.dao.MovimientoDAO;
+import com.gestionsupermercado.dao.ProductoDAO;
+import com.gestionsupermercado.dao.TrabajadorDAO;
 import com.gestionsupermercado.model.EstadoMovimiento;
 import com.gestionsupermercado.model.MovimientoInvalidoException;
 import com.gestionsupermercado.model.MovimientoInventario;
+import com.gestionsupermercado.model.Producto;
 import com.gestionsupermercado.model.Trabajador;
 
 public class MovimientoRepository {
     private final MovimientoDAO dao;
+    private final ProductoDAO productoDao = new ProductoDAO();
+    private final TrabajadorDAO trabajadorDao = new TrabajadorDAO();
 
     public MovimientoRepository(MovimientoDAO dao) {
         this.dao = dao;
@@ -30,8 +35,12 @@ public class MovimientoRepository {
         return lista;
     }
 
-    public MovimientoInventario buscarPorCodigo(String codigo) throws SQLException {
-        return dao.buscarPorCodigo(codigo);
+    public List<Producto> listarProductos() throws SQLException {
+        return productoDao.listaProductos();
+    }
+
+    public List<Trabajador> listarTrabajadores() throws SQLException {
+        return trabajadorDao.listarTodos();
     }
 
     public String siguienteCodigo() throws SQLException {
@@ -39,8 +48,17 @@ public class MovimientoRepository {
     }
 
     public void registrar(MovimientoInventario m) throws SQLException {
-        exigirEditable(m, "editar");
+        if (m.getEstado() != EstadoMovimiento.REGISTRADO) {
+            throw new MovimientoInvalidoException("Todo movimiento nuevo debe iniciar en estado Registrado.");
+        }
         m.validarOperacion(m.getProducto().getStockActual());
+        dao.insertar(m);
+        m.getTrabajador().agregarMovimiento(m);
+    }
+
+    public void modificar(MovimientoInventario m) throws SQLException {
+        exigirEditable(m, "editar");
+        m.validarOperacion((m.getProducto().getStockActual()));
         dao.actualizar(m);
     }
 
@@ -51,7 +69,7 @@ public class MovimientoRepository {
             m.validarOperacion(m.getProducto().getStockActual());
         }
         m.avanzarEstado();
-        dao.actualizarEstado(m);
+        dao.avanzarEstado(m);
     }
 
     public void eliminar(MovimientoInventario m) throws SQLException {
