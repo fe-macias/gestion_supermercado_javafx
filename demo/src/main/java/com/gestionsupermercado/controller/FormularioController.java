@@ -129,7 +129,7 @@ public class FormularioController {
             flag = true;
             vista.cerrar();
         } catch (NumberFormatException e) {
-            vista.mostrarError("La cantidad y el costo unitario deben ser numero validos");
+            vista.mostrarError("La cantidad y el costo unitario deben ser números válidos");
             
         } catch(MovimientoInvalidoException e) {
             vista.mostrarError(e.getMessage());
