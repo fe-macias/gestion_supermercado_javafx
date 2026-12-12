@@ -50,6 +50,7 @@ public class FormularioController {
         } else {
             vista.setTitulo("Editar movimiento");
             vista.getCbTipo().setDisable(true);
+            vista.getCbTrabajador().setDisable(true);
             vista.getTxtCodigo().setText(movimientoEditar.getCodigo());
             vista.getTxtCantidad().setText(String.valueOf(movimientoEditar.getCantidad()));
             for (Producto p : vista.getCbProducto().getItems() ) {
