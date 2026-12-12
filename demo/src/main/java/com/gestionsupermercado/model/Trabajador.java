@@ -18,7 +18,7 @@ public class Trabajador {
     }
     public void setRut(String rut) {
         if (rut == null || rut.trim().isEmpty()) {
-            throw new IllegalArgumentException("Rut no puede estar vacio");
+            throw new MovimientoInvalidoException("Rut no puede estar vacio");
         }
         this.rut = rut;
     }
@@ -27,7 +27,7 @@ public class Trabajador {
     }
     public void setNombre(String nombre) {
         if (nombre == null || nombre.trim().isEmpty()) {
-            throw new IllegalArgumentException("Nombre no puede estar vacio");      
+            throw new MovimientoInvalidoException("Nombre no puede estar vacio");      
         }
         this.nombre = nombre;
     }
@@ -36,7 +36,7 @@ public class Trabajador {
     }
     public void setCorreo(String correo) {
         if (correo == null || correo.trim().isEmpty() || !correo.contains("@")) {
-            throw new IllegalArgumentException("El correo debe ser valido y contener @");
+            throw new MovimientoInvalidoException("El correo debe ser valido y contener @");
         }
         this.correo = correo;
     }
