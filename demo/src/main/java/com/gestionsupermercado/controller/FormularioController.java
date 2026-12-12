@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 
 import com.gestionsupermercado.model.Entrada;
 import com.gestionsupermercado.model.EstadoMovimiento;
+import com.gestionsupermercado.model.MovimientoInvalidoException;
 import com.gestionsupermercado.model.MovimientoInventario;
 import com.gestionsupermercado.model.Producto;
 import com.gestionsupermercado.model.Salida;
@@ -107,8 +108,34 @@ public class FormularioController {
                 estado = movimientoEditar.getEstado();
                 
             }
-        } catch (Exception e) {
-            // TODO: handle exception
+            MovimientoInventario movimiento;
+            if (VistaFormulario.TIPO_ENTRADA.equals(tipo)) {
+                String proveedor = vista.getTxtProveedor().getText();
+                int costoUnitario = Integer.parseInt(vista.getTxtCostoUnitario().getText().trim());
+                movimiento = new Entrada(codigo, fecha, producto, trabajador, cantidad, estado, proveedor, costoUnitario);
+                
+            } else {
+                String solicitante = vista.getTxtSolicitante().getText();
+                String motivo = vista.getCbMotivo().getEditor().getText();
+                movimiento = new Salida(codigo, fecha, producto, trabajador, cantidad, estado, solicitante, motivo);
+            }
+            if (movimientoEditar == null) {
+                repository.registrar(movimiento);
+                
+            } else {
+                repository.modificar(movimiento);
+            }
+            flag = true;
+            vista.cerrar();
+        } catch (NumberFormatException e) {
+            vista.mostrarError("La cantidad y el costo unitario deben ser numero validos");
+            
+        } catch(MovimientoInvalidoException e) {
+            vista.mostrarError(e.getMessage());
+
+        } catch(SQLException e) {
+            vista.mostrarError("Error en la base de datos: " + e.getMessage());
+
         }
     }
 }
