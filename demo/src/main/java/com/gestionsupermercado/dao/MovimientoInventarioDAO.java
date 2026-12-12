@@ -141,7 +141,9 @@ public class MovimientoInventarioDAO implements MovimientoDAO{
                     ps.setString(5, movimiento.getEstado().name()); // .name() -> 'REGISTRADO' en mayusculas
                     ps.setInt(6, idProducto);
                     ps.setInt(7, idTrabajador);
-                    ps.executeUpdate();
+                    if (ps.executeUpdate() != 1){
+                        throw new SQLException("No se pudo ingresar el registro.");
+                    }
 
                     try (ResultSet keys = ps.getGeneratedKeys()) {
                         if (!keys.next()) {
@@ -159,7 +161,9 @@ public class MovimientoInventarioDAO implements MovimientoDAO{
                         ps.setInt(1, idMovimiento);
                         ps.setInt(2, idProveedor);
                         ps.setInt(3, entrada.getCostoUnitario());
-                        ps.executeUpdate();
+                        if (ps.executeUpdate() != 1){
+                        throw new SQLException("No se pudo ingresar el registro.");
+                    }
                     }
                 } else if (movimiento instanceof Salida salida) {
                     String sqlSalida = "INSERT INTO SALIDA_INVENTARIO (id_movimiento, solicitante, motivo) VALUES (?, ?, ?)";
@@ -167,7 +171,9 @@ public class MovimientoInventarioDAO implements MovimientoDAO{
                         ps.setInt(1, idMovimiento);
                         ps.setString(2, salida.getSolicitante());
                         ps.setString(3, salida.getMotivo());
-                        ps.executeUpdate();
+                        if (ps.executeUpdate() != 1){
+                        throw new SQLException("No se pudo ingresar el registro.");
+                    }
                     }
                 }
 
