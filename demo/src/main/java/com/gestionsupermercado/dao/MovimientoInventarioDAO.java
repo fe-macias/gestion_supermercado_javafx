@@ -283,7 +283,12 @@ public class MovimientoInventarioDAO implements MovimientoDAO{
                 try (PreparedStatement ps = con
                         .prepareStatement("DELETE FROM MOVIMIENTO_INVENTARIO WHERE id_movimiento = ?")) {
                     ps.setInt(1, idMovimiento);
-                    ps.executeUpdate();
+                    int filas = ps.executeUpdate();
+                    if (filas == 0) {
+                        throw new SQLException("No se pudo eliminar");
+
+                        
+                    }
                 }
 
                 con.commit();
@@ -334,7 +339,10 @@ public class MovimientoInventarioDAO implements MovimientoDAO{
                     ps.setInt(3, idProducto);
                     ps.setInt(4, idTrabajador);
                     ps.setInt(5, idMovimiento);
-                    ps.executeUpdate();
+                    int filas = ps.executeUpdate();
+                    if (filas == 0) {
+                        throw new SQLException("No se pudo actualizar el movimiento");
+                    }
                 }
                 // actualizamos la tabla hija correspondiente
                 if (movimiento instanceof Entrada entrada) {
@@ -344,7 +352,11 @@ public class MovimientoInventarioDAO implements MovimientoDAO{
                         ps.setInt(1, idProveedor);
                         ps.setInt(2, entrada.getCostoUnitario());
                         ps.setInt(3, idMovimiento);
-                        ps.executeUpdate();
+                        int filas = ps.executeUpdate();
+                        if (filas == 0) {
+                            throw new SQLException("No se pudo actualizar el movimiento");
+                            
+                        }
                     }
                 } else if (movimiento instanceof Salida salida) {
                     String sqlSalida = "UPDATE SALIDA_INVENTARIO SET solicitante = ?, motivo = ? WHERE id_movimiento = ?";
@@ -352,7 +364,11 @@ public class MovimientoInventarioDAO implements MovimientoDAO{
                         ps.setString(1, salida.getSolicitante());
                         ps.setString(2, salida.getMotivo());
                         ps.setInt(3, idMovimiento);
-                        ps.executeUpdate();
+                        int filas = ps.executeUpdate();
+                        if (filas == 0) {
+                            throw new SQLException("No se pudo actualizar el movimeinto");
+                            
+                        }
                     }
                 }
 
@@ -398,7 +414,11 @@ public class MovimientoInventarioDAO implements MovimientoDAO{
                     try (PreparedStatement ps = con.prepareStatement(sqlActualizarStock)) {
                         ps.setInt(1, nuevoStock);
                         ps.setString(2, movimiento.getProducto().getCodigo());
-                        ps.executeUpdate();
+                        int filas = ps.executeUpdate();
+                        if (filas == 0) {
+                            throw new SQLException("No se pudo actualizar el movimiento");
+                            
+                        }
                     }
                 }
 
@@ -407,7 +427,10 @@ public class MovimientoInventarioDAO implements MovimientoDAO{
                 try (PreparedStatement ps = con.prepareStatement(sqlEstado)) {
                     ps.setString(1, siguienteEstado.name());
                     ps.setString(2, movimiento.getCodigo());
-                    ps.executeUpdate();
+                    int filas = ps.executeUpdate();
+                    if (filas == 0) {
+                        throw new SQLException("No se pudo actualizar el movimiento");
+                    }
                 }
 
                 con.commit();
