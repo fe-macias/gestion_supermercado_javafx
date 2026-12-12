@@ -3,9 +3,7 @@ package com.gestionsupermercado.controller;
 import java.sql.SQLException;
 import java.util.Optional;
 
-import com.gestionsupermercado.dao.MovimientoInventarioDAO;
-import com.gestionsupermercado.dao.ProductoDAO;
-import com.gestionsupermercado.dao.TrabajadorDAO;
+
 import com.gestionsupermercado.model.Entrada;
 import com.gestionsupermercado.model.EstadoMovimiento;
 import com.gestionsupermercado.model.MovimientoInvalidoException;

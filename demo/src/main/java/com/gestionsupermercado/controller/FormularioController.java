@@ -13,7 +13,7 @@ import com.gestionsupermercado.model.Trabajador;
 import com.gestionsupermercado.repository.MovimientoRepository;
 import com.gestionsupermercado.view.VistaFormulario;
 
-import javafx.scene.control.TextField;
+
 
 
 public class FormularioController {
