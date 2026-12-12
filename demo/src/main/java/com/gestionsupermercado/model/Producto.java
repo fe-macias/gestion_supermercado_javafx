@@ -19,7 +19,7 @@ public class Producto {
 
     public void setCodigo(String codigo) {
         if (codigo == null || codigo.trim().isEmpty()) {
-            throw new IllegalArgumentException("Codigo no puede estar vacio");
+            throw new MovimientoInvalidoException("Codigo no puede estar vacio");
         }
         this.codigo = codigo;
     }
@@ -30,7 +30,7 @@ public class Producto {
 
     public void setNombreDescriptivo(String nombreDescriptivo) {
         if (nombreDescriptivo == null || nombreDescriptivo.trim().isEmpty()) {
-            throw new IllegalArgumentException("Nombre descriptivo no puede estar vacio");
+            throw new MovimientoInvalidoException("Nombre descriptivo no puede estar vacio");
         }
         this.nombreDescriptivo = nombreDescriptivo;
     }
@@ -41,7 +41,7 @@ public class Producto {
 
     public void setStockActual(int stockActual) {
         if (stockActual < 0) {
-            throw new IllegalArgumentException("El stock no puede ser negativo");
+            throw new MovimientoInvalidoException("El stock no puede ser negativo");
         }
         this.stockActual = stockActual;
     }
@@ -52,7 +52,7 @@ public class Producto {
 
     public void setPrecioVenta(int precioVenta) {
         if (precioVenta <= 0) {
-            throw new IllegalArgumentException("No puede ser el precio de venta menor o igual a 0");
+            throw new MovimientoInvalidoException("No puede ser el precio de venta menor o igual a 0");
 
         }
         this.precioVenta = precioVenta;
