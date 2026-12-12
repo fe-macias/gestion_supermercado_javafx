@@ -103,7 +103,7 @@ public class VistaPrincipal {
 
     private Parent crearBarraIndicadores() {
         Label etiquetaTotal = new Label("Total de movimientos:");
-        Label etiquetaValor = new Label("Valor total calulado:");
+        Label etiquetaValor = new Label("Valor total calculado:");
         lblTotalMovimientos.setStyle("-fx-font-weight: bold;");
         lblValorTotal.setStyle("-fx-font-weight: bold;");
 

@@ -372,7 +372,7 @@ public class MovimientoInventarioDAO implements MovimientoDAO{
                         ps.setInt(3, idMovimiento);
                         int filas = ps.executeUpdate();
                         if (filas == 0) {
-                            throw new SQLException("No se pudo actualizar el movimeinto");
+                            throw new SQLException("No se pudo actualizar el movimiento");
                             
                         }
                     }
@@ -422,7 +422,7 @@ public class MovimientoInventarioDAO implements MovimientoDAO{
                         ps.setString(2, movimiento.getProducto().getCodigo());
                         int filas = ps.executeUpdate();
                         if (filas == 0) {
-                            throw new SQLException("No se pudo actualizar el movimiento");
+                            throw new SQLException("No se pudo actualizar el stock del producto");
                             
                         }
                     }
